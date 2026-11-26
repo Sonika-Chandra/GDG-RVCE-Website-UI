@@ -1,36 +1,100 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GDG on Campus RVCE: "Ideas flow here"
 
-## Getting Started
+> Entry for the **Interface Unlocked UI Design Challenge** by GDG on Campus RVCE.
+> A frontend for the community website: **Home**, **Events** (list + event detail) and **Team**.
 
-First, run the development server:
+**Live demo:** [add your Vercel link here]
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+> A student community project. Not an official Google product.
+
+## The concept
+
+GDG is where ideas flow, so the site is built around a **glass pipe**. The navigation is a clear 3D pipe
+carrying glossy bubbles: the GDG logo, then **Home (blue)**, **Events (red)**, **The team (yellow)**,
+and **Join us (green)**. Clicking one flushes the pipe with its colour. As you scroll, the bubbles flow round the bend and settle in a
+side pipe that stays on screen, so every page is one tap away without scrolling back up.
+Everything else is glassmorphism: frosted panels over slowly drifting coloured balls.
+
+## Screenshots
+
+| Page | Desktop | Mobile |
+|------|---------|--------|
+| Home | ![Home desktop](docs/screenshots/home-desktop.png) | ![Home mobile](docs/screenshots/home-mobile.png) |
+| Events | ![Events desktop](docs/screenshots/events-desktop.png) | ![Events mobile](docs/screenshots/events-mobile.png) |
+| Event detail | ![Event desktop](docs/screenshots/event-desktop.png) | ![Event mobile](docs/screenshots/event-mobile.png) |
+| Team | ![Team desktop](docs/screenshots/team-desktop.png) | ![Team mobile](docs/screenshots/team-mobile.png) |
+
+Dark mode: ![Home dark](docs/screenshots/home-dark.png)
+
+## Features
+
+- **Pipe navigation:** floating icon bubbles, hover/focus labels in bubble lettering, coloured liquid that
+  marks the current page and follows your pointer, a bubble-pop + colour-flood page transition, and a side
+  pipe that keeps all tabs reachable while scrolling.
+- **Home:** intro and calls to action, featured event with a test-tube countdown, upcoming events,
+  latest recap, community links.
+- **Events:** a horizontal hexagonal glass drum you turn with buttons (one upcoming event per face, glossy
+  bubbles inside, and the pipe takes on the colour of the event in front), then search, an upcoming/past switch,
+  filter bubbles, event capsules and a sticky preview that changes as you scroll.
+- **Event detail:** cover porthole, key facts, register button, agenda drawn as a pipe, countdown,
+  speakers, venue, and recap + gallery for past events.
+- **Team:** members as floating bubbles grouped by team; each opens a glass profile card.
+- **Dark by default, with a light theme** (switch in the footer; the choice is remembered).
+- **Accessibility:** real links under every bubble with fixed click areas, keyboard focus states,
+  skip link, labels on all controls, alt text, and full support for "reduce motion" (all animation stops).
+- Static mock data only: no backend, analytics or RSVP counters.
+
+## Tech stack
+
+- [Next.js](https://nextjs.org/) (App Router) + TypeScript
+- [Tailwind CSS](https://tailwindcss.com/) v4
+- HTML canvas for the pipe (no animation libraries)
+- Deployed on [Vercel](https://vercel.com/)
+
+## Project structure
+
+```
+app/
+  layout.tsx              Pipe, background, footer, theme script, skip link
+  page.tsx                Home
+  events/page.tsx         Events list
+  events/[slug]/page.tsx  Event detail
+  team/page.tsx           Team
+  globals.css             Design tokens (colours, fonts), glass, bubbles, dark mode
+components/
+  pipe/PipeNav.tsx        The pipe navigation (links, hover, click flush)
+  pipe/pipeEngine.js      Draws and animates the pipe on a canvas
+  HexDrum.tsx             The rotating hexagonal events drum
+  EventsExplorer.tsx      Search, filters and scroll-linked preview
+  ui.tsx                  Shared text styling: Eyebrow pills, Hl highlights, Tinted glass panels
+  TeamBubbles.tsx         Team bubbles + profile dialog
+  TestTubeCountdown.tsx   Countdown as a filling test tube
+  BubbleWall.tsx          Drifting background balls
+data/                     Mock content: site.ts, events.ts, team.ts
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+To change content, edit the files in `data/`. To change the look, start with `app/globals.css`.
+To make the pipe thicker or thinner, change `PIPE_WIDTH` in `components/pipe/PipeNav.tsx`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Requires Node.js 20.9 or newer.
 
-## Learn More
+```bash
+git clone https://github.com/<your-username>/<repo-name>.git
+cd <repo-name>
+npm install
+npm run dev        # http://localhost:3000
+```
 
-To learn more about Next.js, take a look at the following resources:
+Other scripts: `npm run build` (production build), `npm start` (serve the build), `npm run lint`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploy
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Push this repo to GitHub (public).
+2. On [vercel.com](https://vercel.com/), **Add New → Project**, import the repo, keep the defaults, **Deploy**.
+3. Put the live link at the top of this README.
 
-## Deploy on Vercel
+## Design note and credits
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [DESIGN_NOTE.md](./DESIGN_NOTE.md) and [CREDITS.md](./CREDITS.md).

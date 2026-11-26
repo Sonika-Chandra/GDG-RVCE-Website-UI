@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- GDG cursor: arrow head split blue / red, stem split green / yellow. Tip (hotspot) at 3,3. -->
+  <!-- white outline so it shows on light and dark pages -->
+  <g stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+    <path d="M3 3 L9 21 L12.5 12.5 L21 9 Z"/>
+    <path d="M12 12 L26 26" fill="none" stroke-width="7.4"/>
+  </g>
+  <!-- stem: green then yellow, like the logo's right chevron -->
+  <path d="M12 12 L19 19" stroke="#34A853" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M19 19 L26 26" stroke="#FBBC04" stroke-width="4.2" stroke-linecap="round"/>
+  <!-- head: blue left half, red right half, like the logo's left chevron -->
+  <path d="M3 3 L9 21 L12.5 12.5 Z" fill="#4285F4"/>
+  <path d="M3 3 L12.5 12.5 L21 9 Z" fill="#EA4335"/>
+  <!-- thin dark edge for crispness -->
+  <path d="M3 3 L9 21 L12.5 12.5 L21 9 Z" fill="none" stroke="rgba(32,33,36,.55)" stroke-width=".8" stroke-linejoin="round"/>
+</svg>
