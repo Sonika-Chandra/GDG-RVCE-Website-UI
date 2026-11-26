@@ -89,12 +89,6 @@ npm run dev        # http://localhost:3000
 
 Other scripts: `npm run build` (production build), `npm start` (serve the build), `npm run lint`.
 
-## Deploy
-
-1. Push this repo to GitHub (public).
-2. On [vercel.com](https://vercel.com/), **Add New → Project**, import the repo, keep the defaults, **Deploy**.
-3. Put the live link at the top of this README.
-
 ## Design note and credits
 
 See [DESIGN_NOTE.md](./DESIGN_NOTE.md) and [CREDITS.md](./CREDITS.md).
