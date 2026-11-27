@@ -3,7 +3,7 @@
 > Entry for the **Interface Unlocked UI Design Challenge** by GDG on Campus RVCE.
 > A frontend for the community website: **Home**, **Events** (list + event detail) and **Team**.
 
-**Live demo:** [add your Vercel link here]
+**Live demo:** https://gdg-rvce-website-ui.vercel.app
 
 > A student community project. Not an official Google product.
 
