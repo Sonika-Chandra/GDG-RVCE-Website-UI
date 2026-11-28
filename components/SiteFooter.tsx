@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { site } from "@/data/site";
 import ThemeToggle from "./ThemeToggle";
+import ModeToggle from "./ModeToggle";
 
 export default function SiteFooter() {
   return (
@@ -17,6 +18,7 @@ export default function SiteFooter() {
             <Link href="/events">Events</Link>
             <Link href="/team">The team</Link>
           </nav>
+          <ModeToggle />
           <ThemeToggle />
         </div>
       </div>

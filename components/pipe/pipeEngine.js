@@ -31,7 +31,12 @@ export class PipeEngine {
     this.reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     this.logoImg = new Image(); this.logoImg.src = opts.logoSrc;
     this.needsBuild = true;
+    this.lite = false; // Simple mode: fewer bubbles, half the frame rate, lower resolution
+    this.tick = 0;
   }
+
+  // Simple mode on/off (set by PipeNav from the "lite" class on <html>)
+  setLite(v) { if (v !== this.lite) { this.lite = v; this.needsBuild = true; } }
 
   font(fs) { return '700 ' + fs + 'px Fredoka, "Arial Rounded MT Bold", sans-serif'; }
 
@@ -46,7 +51,9 @@ export class PipeEngine {
   start() {
     const loop = () => {
       if (this.needsBuild) this.build();
-      if (!document.hidden) { this.update(); this.draw(); }
+      // Simple mode draws every other frame (30 per second instead of 60)
+      this.tick++;
+      if (!document.hidden && (!this.lite || this.tick % 2 === 0)) { this.update(); this.draw(); }
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
@@ -69,38 +76,56 @@ export class PipeEngine {
     clearTimeout(this.navT); this.navT = setTimeout(go, 600);
   }
 
-  // Height of the space the page must leave at the top for the pipe + labels.
-  static topSpace(width, pipeWidth) {
-    const narrow = width < 600;
-    const W = narrow ? 64 : Math.min(pipeWidth ?? 108, Math.max(72, width * 0.088));
-    return { W, narrow, spacer: narrow ? 24 : Math.round(16 + W + 44 + Math.max(20, Math.round(W * 0.31))) };
+  // THREE LAYOUTS, picked from the window size:
+  //  'full' (laptops, tablets): pipe across the top that flows into the side pipe as you scroll
+  //  'top'  (phone held upright): a fixed horizontal pipe across the top, always visible,
+  //          with the names under the icons, like a tab bar; nothing flows
+  //  'side' (phone held sideways, short screens): only the side pipe, like a laptop
+  //          after scrolling, along the short edge of the screen
+  static mode(width, height) {
+    if (width < 640 && height >= width) return 'top';
+    if (width < 600 || (height < 520 && width > height)) return 'side';
+    return 'full';
   }
 
-  geom(width) {
-    const narrow = width < 600;
-    const W = narrow ? 64 : Math.min(this.opts.pipeWidth ?? 108, Math.max(72, width * 0.088));
-    const TY = 16 + W / 2, R = Math.max(W * 0.95, 50);
-    const LX0 = -60, legX = width - 20 - W / 2;
+  // How much room the page must leave for the pipe:
+  // spacer = space at the top, pad = space on the right, bar = height of the top bar (top mode)
+  static layout(width, height, pipeWidth) {
+    const mode = PipeEngine.mode(width, height);
+    if (mode === 'top') { const W = 50; return { mode, W, bar: 96, spacer: 104, pad: 20 }; }
+    if (mode === 'side') { const W = 64; return { mode, W, bar: 0, spacer: 24, pad: W + 32 }; }
+    const W = Math.min(pipeWidth ?? 108, Math.max(72, width * 0.088));
+    return { mode, W, bar: 0, spacer: Math.round(16 + W + 44 + Math.max(20, Math.round(W * 0.31))), pad: W + 56 };
+  }
+
+  geom(width, height) {
+    const L = PipeEngine.layout(width, height, this.opts.pipeWidth);
+    const W = L.W, top = L.mode === 'top', narrow = L.mode === 'side';
+    const TY = (top ? 8 : 16) + W / 2, R = Math.max(W * 0.95, 50);
+    // In top mode the bend is pushed far off-screen, so the pipe just runs straight across
+    const LX0 = -60, legX = top ? width + 600 : width - 20 - W / 2;
     const hLen = Math.max(60, legX - R - LX0), arc = R * Math.PI / 2;
-    return { narrow, W, TY, R, LX0, legX, hLen, arc };
+    return { mode: L.mode, top, narrow, W, TY, R, LX0, legX, hLen, arc };
   }
 
   build() {
     this.needsBuild = false;
     const vw = this.cv.clientWidth || window.innerWidth, vh = this.cv.clientHeight || window.innerHeight;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // Simple mode draws at normal resolution; phones otherwise draw at up to 1.5x (looks the same, much less work)
+    const dpr = this.lite ? 1 : Math.min(window.innerWidth < 640 ? 1.5 : 2, window.devicePixelRatio || 1);
     this.cv.width = Math.round(vw * dpr); this.cv.height = Math.round(vh * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.vw = vw; this.vh = vh;
-    const g = this.g = this.geom(vw);
+    const g = this.g = this.geom(vw, vh);
     this.iconR = g.W * 0.4; this.logoR = g.W * 0.41;
-    this.minGap = this.iconR * 2 + 16; this.sc = 1;
-    this.lf = Math.max(20, Math.round(g.W * 0.31));
+    this.minGap = this.iconR * 2 + (g.top ? 8 : 16); this.sc = 1;
+    this.lf = g.top ? 13 : Math.max(20, Math.round(g.W * 0.31));
     const mk = (kind, si, idx, group) => ({ kind, si, idx, group, ph: [Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28], fr: [0.6 + Math.random() * 0.5, 0.5 + Math.random() * 0.5, 0.4 + Math.random() * 0.4], ios: 0, iot: 0, ivs: 0, ivt: 0, ps: 0, pt: 0, la: 0, s: 0 });
     this.icons = [mk('logo', -1, 0, 'A'), mk('icon', 0, 1, 'A'), mk('icon', 1, 2, 'A'), mk('icon', 2, 3, 'A'), mk('icon', 3, 4, 'B')];
-    const lim = g.W / 2 - 9, Ltot = this.Ltot = g.hLen + g.arc + vh + 200;
+    // Ltot = length of pipe the small bubbles live in (top mode: just the visible width)
+    const lim = g.W / 2 - 9, Ltot = this.Ltot = g.top ? vw + 140 : g.hLen + g.arc + vh + 200;
     this.Bub = [];
-    const n = Math.round(Ltot / 17);
+    const n = Math.round(Ltot / (this.lite ? 34 : 17)); // Simple mode: half the bubbles
     for (let i = 0; i < n; i++) {
       const r = 4.5 + Math.random() * Math.random() * 10;
       this.Bub.push({ s: Math.random() * Ltot, t: (Math.random() * 2 - 1) * Math.max(0, lim - r), r, vs: 0, vt: 0, tgt: null, wait: Math.floor(Math.random() * 120) });
@@ -139,12 +164,13 @@ export class PipeEngine {
     const tc = this.tintCol || this.tintRGB;
     this.tintCol = tc.map((v, j) => v + (this.tintRGB[j] - v) * (this.reduce ? 1 : 0.05));
     const g = this.g, vh = this.vh;
-    const target = (g.narrow || this.reduce) ? 1 : Math.min(1, this.scrollY / this.FLOW);
+    const target = g.top ? 0 : (g.narrow || this.reduce) ? 1 : Math.min(1, this.scrollY / this.FLOW);
     this.p += (target - this.p) * (this.reduce ? 1 : 0.16);
     const e = this.e = this.p * this.p * (3 - 2 * this.p);
     // The top pipe scrolls away a bit faster than the page, so it never sits over the text
     this.y0 = g.TY - this.scrollY * 1.4;
     if (g.narrow) this.y0 = g.TY - 10000;
+    if (g.top) this.y0 = g.TY; // top mode: the pipe stays put while the page scrolls under it
     const vTop = Math.max(14, this.y0 + g.R + 14);
     const vAnchor = g.hLen + g.arc + (vTop - (this.y0 + g.R));
     const fit = Math.max(0.55, Math.min(1, (vh - Math.max(14, g.TY + g.R + 14) - 20) / (5 * this.minGap)));
@@ -154,12 +180,16 @@ export class PipeEngine {
     const a0 = pad + this.logoR * 2 + 50, a1 = g.hLen - 50;
     this.icons.forEach((k) => {
       let sH;
-      if (k.kind === 'logo') sH = pad + this.logoR;
+      if (g.top) {
+        // top mode: logo at the left, the four icons spread evenly across the screen
+        const xL = 12 + this.logoR, xR = this.vw - 14 - this.iconR;
+        sH = (xL + (xR - xL) * k.idx / 4) - g.LX0;
+      } else if (k.kind === 'logo') sH = pad + this.logoR;
       else sH = a0 + (a1 - a0) * (k.idx - 0.5) / 4;
       const sV = vAnchor + this.logoR * fit + k.idx * spacing;
       k.s = sH + (sV - sH) * e;
     });
-    this.shift = this.icons[0].s - (pad + this.logoR);
+    this.shift = g.top ? 0 : this.icons[0].s - (pad + this.logoR);
     const ic = this.icons;
     this.bounds = [-1e9, (ic[1].s + ic[2].s) / 2, (ic[2].s + ic[3].s) / 2, (ic[3].s + ic[4].s) / 2, 1e9];
     const v = this.scrollY - this.lastScrollY; this.lastScrollY = this.scrollY;
@@ -168,7 +198,8 @@ export class PipeEngine {
     this.stepFX();
     const intro = this.frame < 330 && e < 0.3;
     this.icons.forEach((k, i) => {
-      const want = (this.hover === i || intro) && !this.flush ? 1 : 0;
+      // top mode keeps the names showing under the icons, like a tab bar
+      const want = (this.hover === i || intro || this.g.top) && !this.flush ? 1 : 0;
       k.la += (want - k.la) * (this.reduce ? 1 : 0.15);
     });
     this.updateHits();
@@ -222,6 +253,7 @@ export class PipeEngine {
         if (dd < mn) { const ux = (ns - cs) / (dd || 1), uy = (nt - ct) / (dd || 1); ns = cs + ux * mn; nt = ct + uy * mn; k.ivs -= ux * 0.02; k.ivt -= uy * 0.02; }
       }
       b.s = Math.max(b.r + 2, ns - shift); b.t = Math.max(-l, Math.min(l, nt));
+      if (g.top && b.s > this.Ltot) b.s = this.Ltot;
     });
   }
 
@@ -367,7 +399,7 @@ export class PipeEngine {
     const c = this.ctx, g = this.g, W = g.W;
     c.clearRect(0, 0, this.vw, this.vh);
     const s0 = Math.max(0, -this.y0 - g.R - W > 0 ? g.hLen + g.arc + (-this.y0 - g.R - W) : 0);
-    const s1 = g.hLen + g.arc + (this.vh + 40 - (this.y0 + g.R));
+    const s1 = g.top ? this.vw + 120 : g.hLen + g.arc + (this.vh + 40 - (this.y0 + g.R));
     this.band(0, W, 'rgba(255,255,255,0.24)', s0, s1);
     const ic = this.icons, hovering = this.hover >= 0, ti = hovering ? this.hover : this.CURRENT + 1;
     const tk = ic[ti], prv = ic[Math.max(0, ti - 1)], nxt = ic[Math.min(ic.length - 1, ti + 1)];
@@ -437,8 +469,10 @@ export class PipeEngine {
     this.band(W * 0.36, Math.max(3, W * 0.035), 'rgba(255,255,255,0.65)', s0, s1);
     ic.forEach((k) => {
       if (k.la < 0.02) return;
+      if (g.top && k.kind === 'logo') return; // no room for the logo's name at the screen edge
       const m = this.map(k.s, 0), lab = this.labelFor(k);
-      if (Math.abs(m.tx) > 0.7) this.bubbleText(lab.text, m.x, m.y + W / 2 + 12 + this.lf * 0.6, 'center', lab.rgb, lab.dark, k.la);
+      if (g.top) this.bubbleText(lab.text, m.x, m.y + W / 2 + 4 + this.lf * 0.6, 'center', lab.rgb, lab.dark, k.la);
+      else if (Math.abs(m.tx) > 0.7) this.bubbleText(lab.text, m.x, m.y + W / 2 + 12 + this.lf * 0.6, 'center', lab.rgb, lab.dark, k.la);
       else this.bubbleText(lab.text, m.x - W / 2 - 16, m.y, 'right', lab.rgb, lab.dark, k.la);
     });
   }

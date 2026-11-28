@@ -12,8 +12,11 @@
 // Phone:  the drum stands upright and turns left/right around the Y axis,
 //         so each face is tall enough for all the details.
 //
+// It works with any number of events (N faces): 6 upcoming = a hexagon,
+// 3 past = a triangle. STEP = 360 / N degrees between faces.
 // The geometry: in a regular hexagon whose sides are SIDE long, the flat faces
-// are SIDE * √3 / 2 from the centre (the "apothem"). Each face is turned 60° more
+// are SIDE * √3 / 2 from the centre (the "apothem"; for N sides it's
+// SIDE / (2 tan(180°/N))). Each face is turned 60° (STEP) more
 // than the last and pushed out by the apothem. Chrome collars at both ends are a
 // slightly bigger hexagon built the same way, so the shape reads as a hexagon.
 //
@@ -22,6 +25,7 @@
 
 import Link from "next/link";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from "react";
+import { useLite } from "./useLite";
 import { bubbleBg, dateParts, type EventType, type GdgEvent, typeStyle } from "@/data/events";
 
 const BALL: Record<EventType, string> = {
@@ -84,25 +88,34 @@ type Props = {
   events: GdgEvent[];
   control?: Ref<DrumControl>; // lets EventsExplorer turn the drum to a search match
   holdAuto?: boolean; // true while someone is searching or filtering: auto-rotate waits
+  initial?: number; // which face starts at the front
+  onChange?: (i: number) => void; // tells EventsExplorer which event is at the front
 };
 
-export default function HexDrum({ events, control, holdAuto = false }: Props) {
+export default function HexDrum({ events, control, holdAuto = false, initial = 0, onChange }: Props) {
   const faces = events.slice(0, 6);
-  const [idx, setIdx] = useState(0);
-  const [angle, setAngle] = useState(0);
-  const [auto, setAuto] = useState(true); // the auto-rotate switch
+  const N = Math.max(1, faces.length);
+  const STEP = 360 / N;
+  const [idx, setIdx] = useState(initial);
+  const [angle, setAngle] = useState(-initial * STEP);
+
+  // Let the page know which event is at the front (it shows the big card below)
+  useEffect(() => { onChange?.(idx); }, [idx, onChange]);
+  const [autoPick, setAuto] = useState<boolean | null>(null); // the auto-rotate switch (null = not touched yet)
   const [hovering, setHovering] = useState(false); // mouse over / keyboard inside the drum
   const phone = usePhone();
   const reduce = useReducedMotion();
+  const lite = useLite(); // Simple mode: no auto-rotate unless switched on
+  const auto = autoPick ?? !lite;
   const startPos = useRef<number | null>(null);
 
   const turn = (step: number) => {
-    setAngle((a) => a - step * 60);
-    setIdx((i) => (((i + step) % 6) + 6) % 6);
+    setAngle((a) => a - step * STEP);
+    setIdx((i) => (((i + step) % N) + N) % N);
   };
   const goTo = (i: number) => {
-    let step = (((i - idx) % 6) + 6) % 6;
-    if (step > 3) step -= 6; // turn the short way round
+    let step = (((i - idx) % N) + N) % N;
+    if (step > N / 2) step -= N; // turn the short way round
     turn(step);
   };
 
@@ -115,11 +128,11 @@ export default function HexDrum({ events, control, holdAuto = false }: Props) {
   useEffect(() => {
     if (!rotating) return;
     const t = setInterval(() => {
-      setAngle((a) => a - 60);
-      setIdx((i) => (i + 1) % 6);
+      setAngle((a) => a - STEP);
+      setIdx((i) => (i + 1) % N);
     }, AUTO_MS);
     return () => clearInterval(t);
-  }, [rotating]);
+  }, [rotating, N, STEP]);
 
   if (faces.length === 0) return null;
   const shown = faces[idx];
@@ -128,7 +141,7 @@ export default function HexDrum({ events, control, holdAuto = false }: Props) {
   // Laptop: faces are SIDE tall and fill the width. Phone: faces are SIDE wide and TALL high.
   const SIDE = phone ? 190 : 150;
   const TALL = 330;
-  const A = (SIDE * Math.sqrt(3)) / 2; // apothem
+  const A = N >= 3 ? SIDE / (2 * Math.tan(Math.PI / N)) : 1; // apothem (SIDE·√3/2 for a hexagon)
   const COLLAR = 1.12; // collars are 12% bigger than the drum
   const rot = phone ? "rotateY" : "rotateX";
   // flips the angle so "positive" always means "turned towards the light"
@@ -165,14 +178,14 @@ export default function HexDrum({ events, control, holdAuto = false }: Props) {
     const d = dateParts(e.start);
     const front = i === idx;
     const rgb = RGB[e.type].join(",");
-    const { dark, light } = shade(facing(i * 60, angle) * lightSign);
+    const { dark, light } = shade(facing(i * STEP, angle) * lightSign);
     return (
       <div
         key={e.slug}
         aria-hidden={!front}
         className="hex-face drum-glass absolute inset-0 overflow-hidden"
         style={{
-          transform: `${rot}(${i * 60}deg) translateZ(${A}px)`,
+          transform: `${rot}(${i * STEP}deg) translateZ(${A}px)`,
           ["--tt" as string]: t.text,
           ["--tl" as string]: t.light,
           // clear glass on top, coloured liquid at the bottom (glass colours change in dark mode, see globals.css)
@@ -235,7 +248,7 @@ export default function HexDrum({ events, control, holdAuto = false }: Props) {
             tabIndex={front ? 0 : -1}
             className={`btn btn-blue ${phone ? "mt-auto w-full" : "flex-none"}`}
           >
-            View details →
+            {e.status === "past" ? "Read the recap" : "View details"} →
           </Link>
         </div>
 
@@ -247,8 +260,8 @@ export default function HexDrum({ events, control, holdAuto = false }: Props) {
 
   // A chrome collar: a short, slightly bigger hexagon at one end of the drum
   const collar = (end: "a" | "b") =>
-    Array.from({ length: 6 }, (_, i) => {
-      const { dark, light } = shade(facing(i * 60, angle) * lightSign);
+    Array.from({ length: N }, (_, i) => {
+      const { dark, light } = shade(facing(i * STEP, angle) * lightSign);
       const size = SIDE * COLLAR;
       const pos: React.CSSProperties = phone
         ? { left: (SIDE - size) / 2, width: size, height: 22, [end === "a" ? "top" : "bottom"]: -12 }
@@ -260,7 +273,7 @@ export default function HexDrum({ events, control, holdAuto = false }: Props) {
           className="hex-face absolute"
           style={{
             ...pos,
-            transform: `${rot}(${i * 60}deg) translateZ(${A * COLLAR}px)`,
+            transform: `${rot}(${i * STEP}deg) translateZ(${A * COLLAR}px)`,
             background: chrome(phone ? 180 : 90),
             boxShadow: "inset 0 0 0 1px rgba(0,0,0,.12)",
           }}
@@ -324,7 +337,7 @@ export default function HexDrum({ events, control, holdAuto = false }: Props) {
   const autoBtn = (
     <button
       type="button"
-      onClick={() => setAuto((a) => !a)}
+      onClick={() => setAuto(!auto)}
       aria-pressed={auto && !reduce}
       disabled={reduce}
       title={reduce ? "Off because your device asks for less motion" : undefined}

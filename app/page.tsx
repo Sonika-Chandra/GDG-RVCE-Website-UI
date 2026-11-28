@@ -1,6 +1,6 @@
 import Link from "next/link";
 import EventArt from "@/components/EventArt";
-import TestTubeCountdown from "@/components/TestTubeCountdown";
+import BracketCountdown from "@/components/BracketCountdown";
 import { Eyebrow, Hl, Tinted, tintVars, typeBrand } from "@/components/ui";
 import { bubbleBg, dateParts, featuredEvent, latestRecap, typeStyle, upcomingEvents } from "@/data/events";
 import { communityLinks, site, stats, whatWeDo } from "@/data/site";
@@ -48,7 +48,7 @@ export default function HomePage() {
               <br />
               {featuredEvent.venue}
             </p>
-            <TestTubeCountdown to={featuredEvent.start} />
+            <BracketCountdown to={featuredEvent.start} />
             <Link href={`/events/${featuredEvent.slug}`} className="btn btn-blue mt-4 w-full">
               Register
             </Link>

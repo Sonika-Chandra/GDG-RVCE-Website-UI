@@ -31,7 +31,7 @@ const balls = [
 
 export default function BubbleWall() {
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+    <div aria-hidden="true" className="bubblewall pointer-events-none fixed inset-0 z-0 overflow-hidden">
       {balls.map((b, i) => (
         <div
           key={i}

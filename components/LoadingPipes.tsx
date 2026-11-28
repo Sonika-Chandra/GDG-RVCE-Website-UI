@@ -13,6 +13,15 @@
 //   keep filling in a loop until the page is ready.
 //
 // All the animation is CSS: see the "Loading screen" section in globals.css.
+//
+// SIMPLE OR IMMERSIVE: on someone's first visit (no saved choice), the loading
+// screen doesn't fade by itself. Once the pipes are full it asks how they want to
+// explore. The choice is saved, and can be changed later with the footer switch.
+// The buttons are wired up by a tiny plain script (below), so they work even
+// before the rest of the site's JavaScript has loaded.
+
+// Runs as soon as the HTML arrives: handles the two buttons.
+const chooseScript = `(function(){var h=document.documentElement;document.querySelectorAll('[data-gdg-mode]').forEach(function(b){b.addEventListener('click',function(){var m=b.getAttribute('data-gdg-mode');try{localStorage.setItem('gdg-mode',m);}catch(e){}h.classList.toggle('lite',m==='simple');h.classList.remove('lp-choose');h.classList.add('lp-chosen');});});})();`;
 
 // rgb = the colour as "r, g, b" so the CSS can make it see-through (rgba)
 const PIPES = [
@@ -68,6 +77,29 @@ export default function LoadingPipes({ mode }: { mode: "intro" | "wait" }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/gdg-logo.png" alt="" width={88} height={63} />
       </div>
+
+      {mode === "intro" && (
+        <>
+          {/* First visit only: Simple or Immersive (shown by CSS when <html> has "lp-choose") */}
+          <div className="lp-choice" role="group" aria-labelledby="lp-choice-title">
+            <p id="lp-choice-title" className="lp-choice-title">How would you like to explore?</p>
+            <div className="lp-choice-row">
+              <button type="button" data-gdg-mode="immersive" className="lp-opt lp-opt-imm">
+                <span className="lp-opt-name">Immersive</span>
+                <span className="lp-opt-desc">Full glass, motion and bubbles</span>
+                <span className="lp-opt-rec">Recommended</span>
+              </button>
+              <button type="button" data-gdg-mode="simple" className="lp-opt lp-opt-sim">
+                <span className="lp-opt-name">Simple</span>
+                <span className="lp-opt-desc">Lighter and calmer, for slower phones</span>
+                <span className="lp-opt-rec">Recommended for this device</span>
+              </button>
+            </div>
+            <p className="lp-choice-note">You can switch any time at the bottom of the page.</p>
+          </div>
+          <script dangerouslySetInnerHTML={{ __html: chooseScript }} />
+        </>
+      )}
     </div>
   );
 }

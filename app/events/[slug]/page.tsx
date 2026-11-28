@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import EventArt from "@/components/EventArt";
-import TestTubeCountdown from "@/components/TestTubeCountdown";
+import BracketCountdown from "@/components/BracketCountdown";
 import { bubbleBg, events, getEvent, typeStyle, type EventType } from "@/data/events";
 import { initials } from "@/data/team";
 import { Eyebrow, Tinted, tintVars, typeBrand } from "@/components/ui";
 
 // EVENT DETAIL PAGE: cover porthole, key facts, registration, agenda pipe,
-// countdown test tube, speakers, venue and (for past events) the recap.
+// countdown between GDG-colour brackets, speakers, venue and (for past events) the recap.
 
 export function generateStaticParams() {
   return events.map((e) => ({ slug: e.slug }));
@@ -147,7 +147,7 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
             <section aria-labelledby="cd-title" className="glass rounded-[28px] p-6">
               <Eyebrow color="red">Countdown</Eyebrow>
               <h2 id="cd-title" className="mb-3.5 mt-3 font-display text-[22px] font-bold">Starts in</h2>
-              <TestTubeCountdown to={e.start} />
+              <BracketCountdown to={e.start} />
             </section>
           )}
 

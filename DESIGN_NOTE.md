@@ -33,7 +33,7 @@ darker shades (for example a dark icon on the yellow bubble) so contrast stays r
 
 - The **pipe navigation**: liquid follows your pointer between bubbles, and clicking a bubble pops it and
   floods the pipe with its colour before the page changes.
-- **Test-tube countdown** that fills as an event gets closer.
+- **Bracket countdown:** the time left sits between two brackets drawn in the GDG logo colours (red/blue and green/yellow), which pulse once a second. They are drawn in code; the official logo is never altered.
 - **Scroll-linked preview** on the Events page.
 
 ## GDG brand guidelines

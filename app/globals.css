@@ -377,3 +377,72 @@ input:not([type="checkbox"]):not([type="radio"]), textarea { cursor: text; }
 }
 .sb-dragging, .sb-dragging * { user-select: none; }
 @media (pointer: coarse) { .sb-track { display: none !important; } }
+
+/* ---------- Pipe layouts (set by PipeNav) ---------- */
+/* Phone upright: frosted bar behind the fixed top pipe */
+.pipebar {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 20; pointer-events: none;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 6px 18px rgba(20,24,33,.12);
+}
+/* Phones: the page gets the full width back, so a smaller left margin */
+html.pipe-top .page { padding-left: 16px; }
+html.pipe-side .page { padding-left: 20px; }
+/* jump links land below the fixed top bar, not under it */
+html.pipe-top { scroll-padding-top: 112px; }
+
+/* ---------- Simple / Immersive chooser (on the loading screen, first visit only) ---------- */
+.lp-choice { display: none; }
+html.lp-choose .lp-intro, html.lp-chosen .lp-intro { display: block; } /* show even if seen in this tab */
+html.lp-choose .lp-intro { animation: none !important; } /* wait for a choice instead of fading */
+html.lp-chosen .lp-intro { animation: lpOut .45s ease forwards !important; }
+html.lp-choose .lp-choice {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  position: absolute; left: 50%; top: calc(50% + clamp(120px, 24vmin, 190px) / 2 + 52px);
+  transform: translateX(-50%); width: min(92vw, 520px);
+  padding: 16px; border-radius: 20px; z-index: 2;
+  background: color-mix(in srgb, var(--bg) 82%, transparent); border: 1px solid var(--line-strong);
+  box-shadow: 0 18px 40px rgba(20,24,33,.3);
+  animation: lpChoiceIn .45s ease 2.1s both;
+}
+@keyframes lpChoiceIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.lp-choice-title { font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--fg); }
+.lp-choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.lp-opt {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left;
+  padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line-strong);
+  background: var(--glass-strong); color: var(--fg); transition: border-color .15s, background-color .15s;
+}
+.lp-opt:hover, .lp-opt:focus-visible { border-color: #4285F4; background: rgba(66,133,244,.12); }
+.lp-opt-name { font-weight: 700; font-size: 16px; }
+.lp-opt-desc { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+.lp-opt-rec { display: none; margin-top: 4px; font-size: 11px; font-weight: 700; color: #34A853; }
+/* "Recommended" goes on Immersive, or on Simple for a slow-looking device */
+html:not(.lp-rec-simple) .lp-opt-imm .lp-opt-rec, html.lp-rec-simple .lp-opt-sim .lp-opt-rec { display: block; }
+html:not(.lp-rec-simple) .lp-opt-imm, html.lp-rec-simple .lp-opt-sim { border-color: rgba(52,168,83,.7); }
+.lp-choice-note { font-size: 12px; color: var(--muted); }
+@media (max-width: 420px) { .lp-choice-row { grid-template-columns: 1fr; } }
+
+/* ---------- Simple mode (html.lite): same design, much less work for the phone ---------- */
+/* glass without the blur (the blur is the most expensive effect), a bit more solid so text stays readable */
+html.lite .glass, html.lite .pipebar, html.lite .lp-choice { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html.lite { --glass: rgba(255,255,255,.88); --glass-strong: rgba(255,255,255,.94); }
+html.lite.dark { --glass: rgba(26,32,46,.92); --glass-strong: rgba(32,40,56,.96); }
+/* background: 6 still bubbles instead of 26 drifting ones */
+html.lite .bubblewall .ball { animation: none; }
+html.lite .bubblewall .ball:nth-child(n+7) { display: none; }
+/* no decorative motion inside things */
+html.lite .lava, html.lite .drift, html.lite .avatar, html.lite .tubebub, html.lite .capsule { animation: none; }
+html.lite .lava { display: none; }
+/* the loading screen only shows for the first-visit question */
+html.lite:not(.lp-choose):not(.lp-chosen) .lp-intro { display: none; }
+
+/* ---------- Countdown brackets (components/BracketCountdown.tsx) ---------- */
+/* the two GDG-colour brackets nudge outwards once a second, like a heartbeat */
+.brk { animation: brkTick 1s ease-in-out infinite; }
+.brk-left { --dir: -1; }
+.brk-right { --dir: 1; }
+@keyframes brkTick { 0%, 60%, 100% { transform: translateX(0); } 20% { transform: translateX(calc(var(--dir) * 3px)); } }
+html.lite .brk { animation: none; }

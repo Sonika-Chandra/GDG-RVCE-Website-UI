@@ -24,22 +24,31 @@ Everything else is glassmorphism: frosted panels over slowly drifting coloured b
 | Event detail | ![Event desktop](docs/screenshots/event-desktop.png) | ![Event mobile](docs/screenshots/event-mobile.png) |
 | Team | ![Team desktop](docs/screenshots/team-desktop.png) | ![Team mobile](docs/screenshots/team-mobile.png) |
 
-Dark mode: ![Home dark](docs/screenshots/home-dark.png)
+Light theme: ![Home light](docs/screenshots/home-light.png)
+
+Loading screen: ![Loading screen](docs/screenshots/loading.png)
 
 ## Features
 
 - **Pipe navigation:** floating icon bubbles, hover/focus labels in bubble lettering, coloured liquid that
   marks the current page and follows your pointer, a bubble-pop + colour-flood page transition, and a side
-  pipe that keeps all tabs reachable while scrolling.
-- **Home:** intro and calls to action, featured event with a test-tube countdown, upcoming events,
+  pipe that keeps all tabs reachable while scrolling. On a phone held upright the pipe is a fixed bar across
+  the top with names under the icons; held sideways it becomes the side pipe only.
+- **Home:** intro and calls to action, featured event with a live countdown framed by brackets in the GDG logo colours, upcoming events,
   latest recap, community links.
-- **Events:** a horizontal hexagonal glass drum you turn with buttons (one upcoming event per face, glossy
-  bubbles inside, and the pipe takes on the colour of the event in front), then search, an upcoming/past switch,
-  filter bubbles, event capsules and a sticky preview that changes as you scroll.
+- **Events:** search, an upcoming/past switch and filters, then a glass drum (a hexagon for the 6 upcoming
+  events, a triangle for the 3 past ones) that turns by itself or with buttons, swipes and arrow keys, and a big
+  card below it for the event at the front. Searching turns the drum to the first match. On phones the drum
+  stands upright.
 - **Event detail:** cover porthole, key facts, register button, agenda drawn as a pipe, countdown,
   speakers, venue, and recap + gallery for past events.
 - **Team:** members as floating bubbles grouped by team; each opens a glass profile card.
 - **Dark by default, with a light theme** (switch in the footer; the choice is remembered).
+- **Loading screen and Simple / Immersive choice:** four diagonal pipes fill blue, red, yellow, green around
+  the logo. On a first visit it then asks: Immersive (full glass and motion) or Simple (no glass blur, 6 still
+  background bubbles, half the pipe bubbles at 30 fps, no drum auto-rotate, no loading screen). Slow-looking
+  devices get Simple marked as recommended; the footer switch changes it any time.
+- **GDG cursor and a four-colour scrollbar** (laptops).
 - **Accessibility:** real links under every bubble with fixed click areas, keyboard focus states,
   skip link, labels on all controls, alt text, and full support for "reduce motion" (all animation stops).
 - Static mock data only: no backend, analytics or RSVP counters.
@@ -68,7 +77,7 @@ components/
   EventsExplorer.tsx      Search, filters and scroll-linked preview
   ui.tsx                  Shared text styling: Eyebrow pills, Hl highlights, Tinted glass panels
   TeamBubbles.tsx         Team bubbles + profile dialog
-  TestTubeCountdown.tsx   Countdown as a filling test tube
+  BracketCountdown.tsx    Live countdown between brackets in the GDG logo colours
   BubbleWall.tsx          Drifting background balls
 data/                     Mock content: site.ts, events.ts, team.ts
 ```

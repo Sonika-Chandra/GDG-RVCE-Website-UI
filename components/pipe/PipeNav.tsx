@@ -24,13 +24,14 @@ function currentIndex(path: string) {
   return 0;
 }
 
-// Window width without calling setState inside an effect.
+// Window size ("width x height") without calling setState inside an effect.
+// Turning a phone sideways fires resize, so the pipe switches layout.
 function subscribeResize(cb: () => void) {
   window.addEventListener("resize", cb);
   return () => window.removeEventListener("resize", cb);
 }
-const getWidth = () => window.innerWidth;
-const getServerWidth = () => 1280;
+const getSize = () => `${window.innerWidth}x${window.innerHeight}`;
+const getServerSize = () => "1280x800";
 
 const zero: Box = [0, 0, 0, 0];
 const box = (b: Box) => ({ left: b[0], top: b[1], width: b[2], height: b[3] });
@@ -42,8 +43,10 @@ export default function PipeNav() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<PipeEngine | null>(null);
   const [hits, setHits] = useState<Hits>({ logo: zero, boxes: [zero, zero, zero, zero] });
-  const width = useSyncExternalStore(subscribeResize, getWidth, getServerWidth);
-  const { W, narrow, spacer } = PipeEngine.topSpace(width, PIPE_WIDTH);
+  const size = useSyncExternalStore(subscribeResize, getSize, getServerSize);
+  const [vw, vh] = size.split("x").map(Number);
+  // mode: 'full' (laptop), 'top' (phone upright), 'side' (phone sideways). See pipeEngine.js.
+  const { mode, spacer, pad, bar } = PipeEngine.layout(vw, vh, PIPE_WIDTH);
 
   // Create the engine once.
   useEffect(() => {
@@ -59,6 +62,12 @@ export default function PipeNav() {
     engine.setTint(pipeSegments[currentIndex(window.location.pathname)].rgb);
     engine.tintMix = 1; // start in the page's colour, no fade-in
     engineRef.current = engine;
+    // Simple mode: follow the "lite" class on <html> (set by the mode chooser / footer switch)
+    const html = document.documentElement;
+    const syncLite = () => engine.setLite(html.classList.contains("lite"));
+    syncLite();
+    const mo = new MutationObserver(syncLite);
+    mo.observe(html, { attributes: true, attributeFilter: ["class"] });
     const onScroll = () => engine.setScroll(window.scrollY);
     const onResize = () => engine.resize();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -67,6 +76,7 @@ export default function PipeNav() {
     engine.start();
     return () => {
       engine.stop();
+      mo.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
     };
@@ -94,10 +104,14 @@ export default function PipeNav() {
     en.setTint(pipeSegments[active].rgb);
   }, [active]);
 
-  // Leave room on the right for the fixed side pipe.
+  // Leave room on the right for the fixed side pipe (none needed in top mode),
+  // and mark the page with its pipe layout (CSS uses it: html.pipe-top etc.).
   useEffect(() => {
-    document.documentElement.style.setProperty("--pipe-pad", Math.round(W + (narrow ? 32 : 56)) + "px");
-  }, [W, narrow]);
+    const html = document.documentElement;
+    html.style.setProperty("--pipe-pad", Math.round(pad) + "px");
+    html.classList.remove("pipe-full", "pipe-top", "pipe-side");
+    html.classList.add(`pipe-${mode}`);
+  }, [pad, mode]);
 
   // Tell the engine which bubble is hovered or focused (-1 = none).
   const setHover = (i: number) => { const en = engineRef.current; if (en) en.hover = i; };
@@ -118,6 +132,8 @@ export default function PipeNav() {
 
   return (
     <header>
+      {/* Top mode (phone upright): a frosted bar behind the pipe so text scrolling under it stays readable */}
+      {mode === "top" && <div aria-hidden="true" className="pipebar" style={{ height: bar }} />}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
