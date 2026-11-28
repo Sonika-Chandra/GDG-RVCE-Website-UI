@@ -1,11 +1,9 @@
 # Design note
 
-_Draft: edit it into your own words before submitting._
-
 ## Concept: ideas flow here
 
-GDG is a place where ideas move between people, so the whole site is built around a **glass pipe**
-that carries them. The navigation is the pipe itself: the GDG logo and one glossy bubble per page
+GDG is a place where people can share ideas, so the whole site is built around a **glass pipe**
+that carries them riding through the system. The navigation is the pipe itself: the GDG logo and one glossy bubble per page
 float inside it. When you scroll, the bubbles flow round the bend into a side pipe that stays on screen,
 so you can reach any page from anywhere without scrolling back to the top.
 
