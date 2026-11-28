@@ -102,7 +102,8 @@ export default function HexDrum({ events, control, holdAuto = false, initial = 0
   // Let the page know which event is at the front (it shows the big card below)
   useEffect(() => { onChange?.(idx); }, [idx, onChange]);
   const [autoPick, setAuto] = useState<boolean | null>(null); // the auto-rotate switch (null = not touched yet)
-  const [hovering, setHovering] = useState(false); // mouse over / keyboard inside the drum
+  const [resting, setResting] = useState(false); // true for 10 s after someone turns the drum by hand
+  const restTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const phone = usePhone();
   const reduce = useReducedMotion();
   const lite = useLite(); // Simple mode: no auto-rotate unless switched on
@@ -110,6 +111,10 @@ export default function HexDrum({ events, control, holdAuto = false, initial = 0
   const startPos = useRef<number | null>(null);
 
   const turn = (step: number) => {
+    // a manual turn pauses auto-rotate for 10 seconds, then it carries on
+    setResting(true);
+    if (restTimer.current) clearTimeout(restTimer.current);
+    restTimer.current = setTimeout(() => setResting(false), 10000);
     setAngle((a) => a - step * STEP);
     setIdx((i) => (((i + step) % N) + N) % N);
   };
@@ -121,10 +126,10 @@ export default function HexDrum({ events, control, holdAuto = false, initial = 0
 
   useImperativeHandle(control, () => ({ goTo }));
 
-  // AUTO-ROTATE: turn to the next event every AUTO_MS, but wait while the
-  // mouse is over the drum, someone is using it with the keyboard, someone is
-  // searching, or the device asks for reduced motion.
-  const rotating = auto && !hovering && !holdAuto && !reduce;
+  // AUTO-ROTATE: turn to the next event every AUTO_MS, but wait for 10 s after
+  // someone turns it by hand, while someone is searching, or when the device
+  // asks for reduced motion.
+  const rotating = auto && !resting && !holdAuto && !reduce;
   useEffect(() => {
     if (!rotating) return;
     const t = setInterval(() => {
@@ -359,10 +364,6 @@ export default function HexDrum({ events, control, holdAuto = false, initial = 0
       aria-roledescription="carousel"
       className={`glass mt-5 overflow-hidden ${phone ? "rounded-[28px] px-4 py-6" : "rounded-[32px] px-6 pb-6 pt-4 sm:px-8"}`}
       onKeyDown={onKey}
-      onMouseEnter={() => setHovering(true)}
-      onMouseLeave={() => setHovering(false)}
-      onFocus={() => setHovering(true)}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHovering(false); }}
     >
       {phone ? (
         <>
