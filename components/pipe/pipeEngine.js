@@ -38,7 +38,7 @@ export class PipeEngine {
   // Simple mode on/off (set by PipeNav from the "lite" class on <html>)
   setLite(v) { if (v !== this.lite) { this.lite = v; this.needsBuild = true; } }
 
-  font(fs) { return '700 ' + fs + 'px Fredoka, "Arial Rounded MT Bold", sans-serif'; }
+  font(fs) { return '600 ' + fs + 'px Inter, system-ui, sans-serif'; }
 
   setCurrent(i) { this.CURRENT = i; }
   // Tint the liquid and small bubbles with one colour: PipeNav sets this to the
