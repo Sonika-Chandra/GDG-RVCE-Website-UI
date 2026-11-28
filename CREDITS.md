@@ -9,6 +9,6 @@
 | Inter | Google Fonts, https://fonts.google.com/specimen/Inter | SIL Open Font License 1.1 |
 | Space Grotesk | Google Fonts, https://fonts.google.com/specimen/Space+Grotesk | SIL Open Font License 1.1 |
 | Icons (house, calendar, people, handshake) | Drawn in code in `components/pipe/pipeEngine.js` | Original |
-| Event and team photos | Placeholders only | n/a |
+| Event and team icons | Placeholders only | n/a |
 
 All names, events, speakers and contact details on the site are sample content.
